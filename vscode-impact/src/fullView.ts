@@ -12,6 +12,9 @@ export class FullView {
   private shown: string | undefined; // the document the page currently shows, so saves of other files are ignored
   private sentVersion = -1; // 網頁目前拿到的文件版本；內容有變時游標行號可能對不上，要重送整個檔案
   private followTimer: ReturnType<typeof setTimeout> | undefined;
+  // Godeye (godeye.ts) draws on this same page: it hears the page's messages and "ready".
+  onMessage: ((msg: any) => void) | undefined;
+  onReady: (() => void) | undefined;
 
   constructor(private readonly context: vscode.ExtensionContext) {
     context.subscriptions.push(
@@ -46,7 +49,7 @@ export class FullView {
     }, 250);
   }
 
-  private open(): void {
+  open(): void {
     if (this.panel) {
       this.panel.reveal(vscode.ViewColumn.Beside);
       this.send(vscode.window.activeTextEditor?.document, this.cursorFocus());
@@ -70,17 +73,19 @@ export class FullView {
       if (msg?.type === "ready") {
         this.send(vscode.window.activeTextEditor?.document, this.pendingFocus);
         this.pendingFocus = undefined;
+        this.onReady?.();
       }
       if (msg?.type === "refresh") {
         const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === this.shown);
         this.send(doc ?? vscode.window.activeTextEditor?.document);
       }
+      this.onMessage?.(msg);
     }, null, this.context.subscriptions);
     panel.onDidDispose(() => { if (this.panel === panel) { this.panel = undefined; this.shown = undefined; } }, null, this.context.subscriptions);
   }
 
   // Python files on disk or unsaved; virtual documents such as git diff views are skipped.
-  private send(doc: vscode.TextDocument | undefined, focus?: { line: number; col: number }): void {
+  send(doc: vscode.TextDocument | undefined, focus?: { line: number; col: number }): void {
     if (!this.panel || !doc || doc.languageId !== "python" || !["file", "untitled"].includes(doc.uri.scheme)) return;
     this.shown = doc.uri.toString();
     this.sentVersion = doc.version;
@@ -88,4 +93,9 @@ export class FullView {
     this.panel.title = `pyflow · ${name}`;
     void this.panel.webview.postMessage({ type: "file", name, path: this.shown, text: doc.getText(), focus });
   }
+
+  // A message for the page, if it is open (Godeye uses this).
+  post(msg: unknown): void { void this.panel?.webview.postMessage(msg); }
+
+  get isOpen(): boolean { return this.panel !== undefined; }
 }

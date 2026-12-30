@@ -18,7 +18,7 @@
 
 | | |
 |---|---|
-| **VS Code 擴充套件** | 在編輯器中標出答案、在左側自己的側邊欄列出清單、滑過標記即可看到原因。安裝：`python scripts/install_vscode.py`。見 [`vscode-impact/`](vscode-impact/README.md)。 |
+| **VS Code 擴充套件** | 在編輯器中標出答案、在左側自己的側邊欄列出清單、滑過標記即可看到原因。**Godeye** 可拉遠看整個專案（資料夾、檔案、函式）。安裝：`python scripts/install_vscode.py`。見 [`vscode-impact/`](vscode-impact/README.md)。 |
 | **網頁** | 拖入檔案，點原始碼中的任一變數。`python scripts/serve.py` 可離線執行。 |
 | **命令列** | `pyflow file.py -q price --impact` 會印出答案與原因。 |
 

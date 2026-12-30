@@ -4,7 +4,7 @@
   "command.openFull": "開啟完整視圖（與網頁相同）",
   "command.godeye": "Godeye：整個專案的架構（雙擊拉近）",
   "view.impact": "pyflow 影響",
-  "view.welcome": "把游標放在 Python 檔的變數或函式上，再按：\n[如果它改變，會影響哪裡？](command:pyflow.showImpact)\n快捷鍵：Ctrl+Alt+I。",
+  "view.welcome": "把游標放在 Python 檔的變數或函式上，再按：\n[如果它改變，會影響哪裡？](command:pyflow.showImpact)\n快捷鍵：Ctrl+Alt+I。\n或看整個專案的架構：\n[Godeye](command:pyflow.godeye)",
   "config.pythonPath": "執行分析用的 Python（3.10 以上）。留空則使用 Python 擴充套件選取的直譯器，或 PATH 上的 `python3`／`python`。",
   "config.includeConditions": "同時追蹤條件：在 `if x: y = 1` 中，即使沒有值從 x 傳到 y，改變 x 也可能改變 y。僅經由條件的結果會另外標示。"
 }

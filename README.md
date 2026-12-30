@@ -18,7 +18,7 @@ then drop your own `.py` file on the page. Your file never leaves your browser.
 
 | | |
 |---|---|
-| **VS Code extension** | Marks the answer in your editor, lists it in its own sidebar, explains each mark on hover. Install: `python scripts/install_vscode.py`. See [`vscode-impact/`](vscode-impact/README.md). |
+| **VS Code extension** | Marks the answer in your editor, lists it in its own sidebar, explains each mark on hover. **Godeye** zooms out to the whole project (folders, files, functions). Install: `python scripts/install_vscode.py`. See [`vscode-impact/`](vscode-impact/README.md). |
 | **Web page** | Drag a file in, click any variable in the source. `python scripts/serve.py` runs it offline. |
 | **Command line** | `pyflow file.py -q price --impact` prints the answer with the reasons. |
 

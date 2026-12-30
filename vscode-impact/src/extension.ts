@@ -239,8 +239,8 @@ class Controller {
 
 export function activate(context: vscode.ExtensionContext): void {
   const controller = new Controller(context);
-  new FullView(context);
-  new Godeye(context, (uri) => controller.resolvePython(uri)); // Godeye uses the same Python as the rest
+  const full = new FullView(context);
+  new Godeye(context, full, (uri) => controller.resolvePython(uri)); // same page as the full view, same Python
 }
 
 export function deactivate(): void { /* everything is disposed through context.subscriptions */ }

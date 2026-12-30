@@ -31,6 +31,10 @@ The same command sets it up again on a new machine after `git clone`.
 4. The **pyflow impact** view (the pyflow icon in the activity bar on the left) lists everything by kind. Click an item to jump to it.
 5. Hover a mark to see the path that leads to it, for example `price → line_total → Cart.items → subtotal()`.
 6. The graph opens beside the editor and is the same page as the web demo (**pyflow: Open the full view**, the status bar item, or step 2). It follows the cursor. It bundles the Python runtime (Pyodide), so the extension is about 15 MB.
+7. **Godeye** is the same graph zoomed out to the whole project (**pyflow: Godeye**, the button in the sidebar, or
+   the corner button of the graph): folders, then a folder's files, then a file's functions. Double-click to zoom in,
+   ↑ to zoom out; double-clicking a function shows pyflow for it on the same canvas. It reads the files on disk and
+   draws only the calls it can see through imports (`obj.method()` is not followed).
 
 The marks describe the code as it is in the editor, including unsaved edits. If you edit the file, the
 marks are cleared (their positions would be wrong), and you run the command again.

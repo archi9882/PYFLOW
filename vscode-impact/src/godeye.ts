@@ -1,30 +1,56 @@
-// Godeye: the whole project, zoomed out. A panel with one graph: folders, then a folder's files,
-// then a file's functions (levels come from core.ts `godeyeView`). Double-clicking a function opens
-// its code and the full view, the zoomed-in layer. The project is scanned by core/pyflow/project.py.
+// Godeye: the whole project, zoomed out, on the same page and canvas as the full view.
+// Levels go folders -> a folder's files -> a file's functions (core.ts `godeyeView`); the page
+// switches between Godeye and pyflow with its corner button, and a double-click on a function
+// zooms all the way in: the same page shows pyflow for that function. The scan is core/pyflow/project.py.
 import * as path from "path";
 import * as vscode from "vscode";
-import { godeyeView, langOf, Level, Open, Project, tr } from "./core";
-import { godeyeHtml } from "./html";
+import { godeyeView, langOf, Level, levelOfFile, Open, Project, tr } from "./core";
+import { FullView } from "./fullView";
 import { scanProject } from "./runner";
 
 export class Godeye {
-  private panel: vscode.WebviewPanel | undefined;
   private root: string | undefined;          // the folder that was scanned
   private project: Project | undefined;
   private level: Level = { kind: "project" };
+  private showWhenReady = false;              // the page was just opened by the command
   private readonly lang = langOf(vscode.env.language);
 
-  constructor(private readonly context: vscode.ExtensionContext, private readonly resolvePython: (uri: vscode.Uri) => Promise<string>) {
-    context.subscriptions.push(vscode.commands.registerCommand("pyflow.godeye", () => this.open()));
+  constructor(
+    private readonly context: vscode.ExtensionContext,
+    private readonly full: FullView,
+    private readonly resolvePython: (uri: vscode.Uri) => Promise<string>,
+  ) {
+    context.subscriptions.push(vscode.commands.registerCommand("pyflow.godeye", () => this.command()));
+    full.onReady = () => { if (this.showWhenReady) { this.showWhenReady = false; this.show(); } };
+    full.onMessage = (msg) => {
+      if (msg?.type === "godeye-open" && msg.open) void this.go(msg.open as Open);
+      if (msg?.type === "godeye-show") void this.backFrom(msg.path as string | undefined);
+    };
   }
 
   // Each run of the command scans again, so the map follows the files on disk.
-  private async open(): Promise<void> {
+  private async command(): Promise<void> {
+    if (!(await this.scan())) return;
+    if (this.full.isOpen) this.show();
+    else this.showWhenReady = true;
+    this.full.open();
+  }
+
+  // The corner button, from pyflow: zoom out one step, to the file pyflow was showing.
+  private async backFrom(uri: string | undefined): Promise<void> {
+    if (!this.project && !(await this.scan())) return;
+    const file = uri ? vscode.Uri.parse(uri).fsPath : undefined;
+    const level = file && levelOfFile(this.project!, this.root!, file);
+    if (level) this.level = level;
+    this.show();
+  }
+
+  private async scan(): Promise<boolean> {
     const active = vscode.window.activeTextEditor?.document.uri;
     const folder = (active && vscode.workspace.getWorkspaceFolder(active)) ?? vscode.workspace.workspaceFolders?.[0];
     if (!folder) {
       void vscode.window.showErrorMessage(tr(this.lang, "godeyeNoFolder"));
-      return;
+      return false;
     }
     const python = await this.resolvePython(folder.uri);
     const outcome = await vscode.window.withProgress(
@@ -33,42 +59,16 @@ export class Godeye {
     );
     if (!outcome.ok) {
       void vscode.window.showErrorMessage(tr(this.lang, "godeyeFailed", { message: outcome.message }));
-      return;
+      return false;
     }
     if (this.root !== folder.uri.fsPath) this.level = { kind: "project" }; // another project starts from the top
     this.root = folder.uri.fsPath;
     this.project = outcome.project;
-    if (this.panel) {
-      this.panel.reveal(vscode.ViewColumn.Beside);
-      this.show();
-    } else {
-      this.createPanel();
-    }
-  }
-
-  private createPanel(): void {
-    const vendor = vscode.Uri.file(path.join(this.context.extensionPath, "site", "vendor"));
-    const media = vscode.Uri.file(path.join(this.context.extensionPath, "media"));
-    const panel = vscode.window.createWebviewPanel("pyflow.godeye", "Godeye", vscode.ViewColumn.Beside, {
-      enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [vendor, media],
-    });
-    this.panel = panel;
-    const uri = (base: vscode.Uri, file: string) => panel.webview.asWebviewUri(vscode.Uri.joinPath(base, file)).toString();
-    panel.webview.html = godeyeHtml({
-      cytoscape: uri(vendor, "cytoscape.min.js"), dagre: uri(vendor, "dagre.min.js"),
-      cytoscapeDagre: uri(vendor, "cytoscape-dagre.js"), script: uri(media, "godeye.js"),
-    }, panel.webview.cspSource, tr(this.lang, "godeyeHint"));
-    // The page says "ready" once it listens, and "open" on a double-click or the up button.
-    panel.webview.onDidReceiveMessage((msg: { type?: string; open?: Open }) => {
-      if (msg?.type === "ready") this.show();
-      if (msg?.type === "open" && msg.open) void this.go(msg.open);
-    }, null, this.context.subscriptions);
-    panel.onDidDispose(() => { if (this.panel === panel) this.panel = undefined; }, null, this.context.subscriptions);
+    return true;
   }
 
   private show(): void {
-    if (!this.panel || !this.project) return;
-    void this.panel.webview.postMessage({ type: "view", view: godeyeView(this.project, this.level) });
+    if (this.project) this.full.post({ type: "godeye", view: godeyeView(this.project, this.level) });
   }
 
   private async go(open: Open): Promise<void> {
@@ -77,11 +77,13 @@ export class Godeye {
       this.show();
       return;
     }
-    // Zoom in past a function: put the cursor on its name, so the full view asks about it.
+    // Zoom in past a function: the page has switched to pyflow; give it the file with the cursor on the name.
     const doc = await vscode.workspace.openTextDocument(path.join(this.root!, open.path));
     const text = doc.lineAt(open.line - 1).text;
-    const at = new vscode.Position(open.line - 1, Math.max(0, text.indexOf(open.name, text.search(/\b(def|class)\b/))));
-    await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One, selection: new vscode.Range(at, at) });
-    await vscode.commands.executeCommand("pyflow.openFull");
+    const col = Math.max(0, text.indexOf(open.name, text.search(/\b(def|class)\b/)));
+    const at = new vscode.Position(open.line - 1, col);
+    this.level = { kind: "module", id: open.path.slice(0, -3) }; // coming back lands on this file
+    await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One, selection: new vscode.Range(at, at), preserveFocus: true });
+    this.full.send(doc, { line: open.line, col });
   }
 }

@@ -253,6 +253,19 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--border)
 }
 .graph-hint { bottom: 10px; }
 .graph-notice { top: 10px; border-color: var(--up); color: var(--text); }
+
+/* ---- Godeye: the zoomed-out layer on the same canvas (VS Code only) ---- */
+.eye-toggle { position: absolute; bottom: 10px; right: 12px; background: var(--surface); font-size: 13px; padding: 2px 10px; }
+.eye-graph, .eye-bar, .eye-hint { display: none; }
+.eye-bar { position: absolute; top: 10px; left: 12px; align-items: center; gap: 6px; font-weight: 600; }
+.eye-bar button { background: var(--surface); padding: 2px 8px; }
+.eye-mode .eye-graph { display: block; }
+.eye-mode .eye-bar { display: flex; }
+.eye-mode .eye-hint { display: block; }
+/* pyflow's own parts step aside; the details panel stays for the clicked node */
+.eye-mode #graph, .eye-mode #graph-empty, .eye-mode #graph-notice, .eye-mode #flow-toggle,
+.eye-mode .graph-hint:not(.eye-hint), .eye-mode #toggle-left, .eye-mode #tooltip,
+.eye-mode .inspector > section:not(.details-panel), .eye-mode #details-fold { display: none !important; }
 .tooltip {
   position: absolute; z-index: 10; pointer-events: none; max-width: 340px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 6px;

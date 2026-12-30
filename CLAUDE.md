@@ -49,7 +49,7 @@ python scripts/build_site.py        # 只建置到 _site/
 
 ```bash
 cd vscode-impact && npm ci && npm run prepare-assets   # 複製分析器、下載圖形函式庫
-npm test                                               # 型別檢查 + 22 個測試（含真實 Python 與模擬編輯器）
+npm test                                               # 型別檢查 + 30 個測試（含真實 Python 與模擬編輯器）
 npx vsce package --no-dependencies --allow-missing-repository   # 產生 .vsix
 ```
 
@@ -71,6 +71,8 @@ npx vsce package --no-dependencies --allow-missing-repository   # 產生 .vsix
   不進版控，擴充功能約 15 MB。`src/core.ts` 是不依賴 `vscode` 的純邏輯（可用 Node 測試）；`extension.ts` 只負責接線；
   `runner.ts` 以 `python -I -c` 啟動隨附的分析器，原始碼走 stdin，所以未儲存的修改也能分析。
   舊的 `pyflow/vscode/` 擴充功能與輕量圖形頁已移除。
+  Godeye（`src/godeye.ts`）是同一個完整視圖頁面拉遠的那一層：資料夾 → 檔案 → 函式，各層由 `core.ts` 的 `godeyeView`
+  計算；畫布右下角按鈕切換 Godeye／pyflow，在函式上雙擊就在同一塊畫布換成 pyflow。只在 VS Code 內有（要掃整個專案）。
 - `web/flow.js`：詳細資料面板的分類（引數、回傳、結果去向），不碰 DOM，由 `tests/test_flow.py` 透過 Node 測試
 - `tests/`：每種語法一個小片段；`examples/`：四種風格的示範檔
 

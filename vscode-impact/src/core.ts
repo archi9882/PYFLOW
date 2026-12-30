@@ -254,7 +254,11 @@ export interface Project {
 export type Level = { kind: "project" } | { kind: "folder"; id: string } | { kind: "module"; id: string };
 // What a double-click does: go to another level, or open the code (and the full view) at a definition.
 export type Open = Level | { kind: "code"; path: string; line: number; name: string };
-export interface GodeyeNode { id: string; label: string; kind: string; parent?: string; open?: Open }
+// doc, params and returns feed the details panel when the node is clicked.
+export interface GodeyeNode {
+  id: string; label: string; kind: string; parent?: string; open?: Open;
+  doc?: string; params?: ProjectParam[]; returns?: string | null;
+}
 export interface GodeyeView { title: string; up: Level | null; nodes: GodeyeNode[]; edges: { source: string; target: string }[] }
 
 const folderOf = (module: string) => (module.includes("/") ? module.slice(0, module.lastIndexOf("/")) : ".");
@@ -281,7 +285,7 @@ export function godeyeView(p: Project, level: Level): GodeyeView {
       if (boxed) nodes.set(top, { id: top, label: top, kind: "group" });
       for (const f of inside) {
         const doc = p.folders[f].doc;
-        nodes.set(f, { id: f, label: lastPart(f) + (doc ? `\n${doc}` : ""), kind: "folder",
+        nodes.set(f, { id: f, label: lastPart(f) + (doc ? `\n${doc}` : ""), kind: "folder", doc,
           ...(boxed ? { parent: top } : {}), open: { kind: "folder", id: f } });
       }
     }
@@ -293,7 +297,7 @@ export function godeyeView(p: Project, level: Level): GodeyeView {
     const mine = new Set(p.folders[level.id]?.modules ?? []);
     for (const m of mine) {
       const doc = p.modules[m].doc;
-      nodes.set(m, { id: m, label: lastPart(p.modules[m].path) + (doc ? `\n${doc}` : ""), kind: "module", open: { kind: "module", id: m } });
+      nodes.set(m, { id: m, label: lastPart(p.modules[m].path) + (doc ? `\n${doc}` : ""), kind: "module", doc, open: { kind: "module", id: m } });
     }
     for (const [a, facts] of Object.entries(p.modules)) {
       for (const b of facts.imports) {
@@ -313,6 +317,7 @@ export function godeyeView(p: Project, level: Level): GodeyeView {
     const args = names.length > 4 ? [...names.slice(0, 4), "…"] : names;
     nodes.set(d.id, {
       id: d.id, label: d.kind === "class" ? d.name : `${d.name}(${args.join(", ")})`, kind: d.kind,
+      doc: d.doc, ...(d.params ? { params: d.params, returns: d.returns ?? null } : {}),
       ...(d.parent ? { parent: d.parent } : {}), open: { kind: "code", path: mod.path, line: d.line, name: d.name },
     });
   }
@@ -347,4 +352,13 @@ const PROJECT_BOOT = [
 
 export function buildProjectSpawn(pythonPath: string, analyzerDir: string, root: string): { command: string; args: string[] } {
   return { command: pythonPath, args: ["-I", "-c", PROJECT_BOOT, analyzerDir, root] };
+}
+
+// The file level of a file on disk, so switching from pyflow back to Godeye zooms out by one step.
+// null when the file is not part of the scanned project (outside the folder, a test, unparsed).
+export function levelOfFile(p: Project, root: string, file: string): Level | null {
+  const rel = file.slice(root.length).replace(/\\/g, "/").replace(/^\/+/, "");
+  if (!file.startsWith(root) || !rel.endsWith(".py")) return null;
+  const id = rel.slice(0, -3);
+  return p.modules[id] ? { kind: "module", id } : null;
 }

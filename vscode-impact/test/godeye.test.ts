@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { godeyeView, parseProject, Project } from "../src/core";
-import { godeyeHtml } from "../src/html";
+import { godeyeView, levelOfFile, parseProject, Project } from "../src/core";
 
 // A small project in the shape core/pyflow/project.py returns.
 const def = (id: string, kind: string, line: number, parent: string | null = null, params: string[] = []) => ({
@@ -48,6 +47,7 @@ test("project level: one node per folder, a box per top folder that holds severa
   assert.equal(by["engine/urban"].parent, "engine");
   assert.equal(by.app.parent, undefined); // a top folder with only itself gets no box
   assert.equal(by.contracts.label, "contracts\nShared data types.");
+  assert.equal(by.contracts.doc, "Shared data types."); // for the details panel
   assert.deepEqual(by["engine/urban"].open, { kind: "folder", id: "engine/urban" });
   assert.deepEqual(edges(v), ["app>contracts", "app>engine/urban", "engine/urban>engine/river"]);
 });
@@ -72,6 +72,7 @@ test("file level: functions, classes holding their methods, calls, and outside f
   const by = Object.fromEntries(v.nodes.map((n) => [n.id, n]));
   assert.equal(by["app/api:Api.open"].parent, "app/api:Api");
   assert.equal(by["app/api:Api.open"].label, "open(path)"); // self is left out
+  assert.deepEqual(by["app/api:Api.open"].params!.map((x) => x.name), ["self", "path"]); // the details panel shows all
   assert.deepEqual(by["app/api:Api.open"].open, { kind: "code", path: "app/api.py", line: 4, name: "open" });
   assert.deepEqual(by["out:engine/urban/inp"].open, { kind: "module", id: "engine/urban/inp" });
   assert.deepEqual(edges(v), ["app/api:Api.open>app/api:Api.check", "app/api:Api.open>out:engine/urban/inp"]);
@@ -86,9 +87,9 @@ test("scan output: JSON becomes a project, anything else an error with the last 
   assert.ok(!bad.ok && bad.message.endsWith("ModuleNotFoundError: pyflow"));
 });
 
-test("the Godeye page loads its scripts under a strict policy", () => {
-  const out = godeyeHtml({ cytoscape: "u/c.js", dagre: "u/d.js", cytoscapeDagre: "u/cd.js", script: "u/g.js" }, "vscode-resource:", "Double-click");
-  assert.match(out, /default-src 'none'; script-src vscode-resource:;/);
-  for (const src of ["u/c.js", "u/d.js", "u/cd.js", "u/g.js"]) assert.ok(out.includes(`<script src="${src}"></script>`));
-  assert.ok(out.includes("Double-click"));
+test("switching back from pyflow shows the file level of the file being viewed", () => {
+  assert.deepEqual(levelOfFile(P, "/w/demo", "/w/demo/engine/urban/inp.py"), { kind: "module", id: "engine/urban/inp" });
+  assert.deepEqual(levelOfFile(P, "C:\\w\\demo", "C:\\w\\demo\\app\\api.py"), { kind: "module", id: "app/api" });
+  assert.equal(levelOfFile(P, "/w/demo", "/w/other/app/api.py"), null);
+  assert.equal(levelOfFile(P, "/w/demo", "/w/demo/notes.py"), null);
 });
