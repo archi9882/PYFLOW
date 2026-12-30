@@ -37,7 +37,7 @@
 ## 指令（在專案根目錄執行）
 
 ```bash
-python -m pytest                    # 110 個測試，改動後不應減少（test_flow.py 需要 Node，沒有就略過）
+python -m pytest                    # 118 個測試，改動後不應減少（test_flow.py 需要 Node，沒有就略過）
 python scripts/serve.py             # 建置、下載函式庫（只第一次）、啟動並開啟瀏覽器
 python scripts/serve.py --no-open   # 同上，不開瀏覽器
 python scripts/build_site.py        # 只建置到 _site/
@@ -61,6 +61,8 @@ npx vsce package --no-dependencies --allow-missing-repository   # 產生 .vsix
   每項有 `path`、`where`、精確詞位置 `affected_refs`、`warnings`）與 `locate(line, col)`
 - `core/pyflow/analyzer.py` 的 `refs`：每個名稱出現的位置，欄位為 UTF-16（編輯器與 JavaScript 的單位），
   不是 `ast` 的 UTF-8 位元組；中文與 emoji 在同一行時一定要驗證
+- `core/pyflow/project.py`：Godeye 用的整個專案掃描（`scan_project`）：資料夾、檔案、函式與參數、import 連線、跨檔呼叫；
+  只追程式寫明的目標（import、套件轉出、同檔函式、`self.method()`），`obj.method()` 不追
 - `core/pyflow/api.py`：網頁透過 Pyodide 呼叫的 JSON 介面
 - `web/`：index.html、app.js、style.css；`scripts/vendor.py` 下載並驗證函式庫雜湊
 - `vscode-impact/`：VS Code 擴充功能「改了會影響哪裡」（TypeScript）：在編輯器內標出答案、Explorer 清單、hover、狀態列，
