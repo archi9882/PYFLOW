@@ -110,13 +110,22 @@
       <div id="graph" class="graph"></div>
       <div id="graph-empty" class="graph-empty"><p data-i18n="empty.loading">Loading the Python runtime...</p></div>
       <div id="graph-notice" class="graph-notice" hidden></div>
+      <button id="full-toggle" class="full-toggle ghost" type="button" data-i18n-title="graph.full" title="Full screen (Esc to exit)">⛶</button>
       <button id="flow-toggle" class="flow-toggle ghost" type="button" aria-label="Switch flow direction" data-i18n-title="graph.flow" title="Switch between left-to-right and top-to-bottom">↔ ↕</button>
       <div id="tooltip" class="tooltip" hidden></div>
       <!-- Collapse handles on the graph's edges, next to the panel each one hides (wide screens only) -->
       <button id="toggle-left" class="edge-toggle edge-left" type="button" aria-controls="sidebar" aria-expanded="true"></button>
       <button id="toggle-right" class="edge-toggle edge-right" type="button" aria-controls="inspector" aria-expanded="true"></button>
       <div class="graph-hint" data-i18n="graph.hint">Hover a node to trace its path. Click to re-center. Click a source line to jump to it.</div>
+      <!-- Godeye (VS Code only): the whole project, zoomed out, on the same canvas; the corner button switches -->
+      <div id="eye" class="graph eye-graph"></div>
+      <div class="eye-bar"><button id="eye-up" class="ghost" type="button" data-i18n-title="eye.up">↑</button> <span id="eye-title"></span></div>
+      <div class="graph-hint eye-hint" data-i18n="eye.hint">Click: highlight its links. Double-click: zoom in. ↑: zoom out.</div>
+      <button id="eye-toggle" class="eye-toggle ghost" type="button" hidden></button>
     </section>
+
+    <!-- Narrow screens: the canvas comes first; this folds every other panel below it -->
+    <button id="panels-toggle" class="panels-toggle ghost" type="button" aria-expanded="false"></button>
 
     <div id="split-right" class="splitter split-right" role="separator" aria-orientation="vertical" aria-controls="inspector" tabindex="0" data-i18n-title="panel.resize"></div>
 
@@ -129,7 +138,7 @@
         <div id="impact-groups" class="groups"></div>
         <div id="impact-warn" class="impact-warn" hidden></div>
       </section>
-      <section class="panel">
+      <section class="panel details-panel">
         <h2 class="panel-title"><span data-i18n="details.title">Details</span>
           <button id="details-fold" class="link fold-all" type="button"></button></h2>
         <div id="details" class="details muted" data-i18n="details.none">Select a node.</div>

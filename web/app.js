@@ -58,6 +58,12 @@ const STRINGS = {
     "legend.call": "Call",
     "legend.data": "Data flow",
     "graph.hint": "Hover a node to trace how the change reaches it. Click a node to ask the same question about it.",
+    "graph.full": "Full screen (Esc to exit)", "graph.fullExit": "Exit full screen (Esc)",
+    "panels.show": "▸ Show panels (file, search, details, source)", "panels.hide": "▾ Hide panels",
+    "eye.hint": "Click: highlight its links. Double-click: zoom in. ↑: zoom out.",
+    "eye.up": "Zoom out", "eye.back": "↑ Godeye", "eye.toGodeye": "⇄ Godeye", "eye.toPyflow": "⇄ pyflow",
+    "eye.toGodeye.title": "The whole project, zoomed out", "eye.toPyflow.title": "Back to the file pyflow was showing",
+    "eye.doc": "About", "eye.params": "Parameters", "eye.returns": "Returns", "eye.uses": "Uses", "eye.usedBy": "Used by",
     "refresh": "Refresh", "refresh.title": "Read the file again from the editor, including unsaved changes",
     "details.foldAll": "Fold all", "details.unfoldAll": "Unfold all",
     "panel.resize": "Drag to resize; double-click to reset",
@@ -159,6 +165,12 @@ const STRINGS = {
     "legend.call": "呼叫",
     "legend.data": "資料流",
     "graph.hint": "滑過節點可追蹤變化如何到達它；點擊節點可對它問同樣的問題。",
+    "graph.full": "全螢幕（Esc 離開）", "graph.fullExit": "離開全螢幕（Esc）",
+    "panels.show": "▸ 展開面板（檔案、搜尋、詳細資訊、原始碼）", "panels.hide": "▾ 收起面板",
+    "eye.hint": "點一下：標亮它的連線。雙擊：拉近。↑：拉遠。",
+    "eye.up": "拉遠", "eye.back": "↑ Godeye", "eye.toGodeye": "⇄ Godeye", "eye.toPyflow": "⇄ pyflow",
+    "eye.toGodeye.title": "整個專案的架構（拉遠）", "eye.toPyflow.title": "回到 pyflow 剛才顯示的檔案",
+    "eye.doc": "說明", "eye.params": "參數", "eye.returns": "回傳", "eye.uses": "用到", "eye.usedBy": "被誰用到",
     "refresh": "重新整理", "refresh.title": "從編輯器重新讀取檔案，包含尚未存檔的修改",
     "details.foldAll": "全部摺疊", "details.unfoldAll": "全部展開",
     "panel.resize": "拖曳調整寬度；雙擊恢復預設",
@@ -252,6 +264,7 @@ function applyLanguage() {
   document.querySelectorAll("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });
   $("#lang-toggle").textContent = lang === "en" ? "中文" : "English";
   updatePanelToggles();
+  updateEyeToggle();
 }
 
 // ---------------------------------------------------------------- collapsible panels
@@ -264,6 +277,10 @@ const PANELS = {
 
 // Arrow points the way the panel will move; label and aria-expanded follow the language and state.
 function updatePanelToggles() {
+  // Narrow screens: one switch for all panels under the canvas.
+  const folded = $(".layout").classList.contains("panels-folded");
+  $("#panels-toggle").textContent = t(folded ? "panels.show" : "panels.hide");
+  $("#panels-toggle").setAttribute("aria-expanded", String(!folded));
   for (const p of Object.values(PANELS)) {
     const hidden = $(".layout").classList.contains(p.cls);
     const btn = $(p.btn);
@@ -377,12 +394,17 @@ function restoreWidths() {
 // Restore the last choice; storage can be blocked (private mode, webview), so default to shown.
 function restorePanels() {
   for (const [side, p] of Object.entries(PANELS)) {
-    let hidden = false;
-    try { hidden = localStorage.getItem(p.key) === "1"; } catch (_) { /* ignore */ }
+    let hidden = true; // the canvas leads; a side panel opens once the user opens it (and stays as they left it)
+    try { const saved = localStorage.getItem(p.key); if (saved !== null) hidden = saved === "1"; } catch (_) { /* ignore */ }
     $(".layout").classList.toggle(p.cls, hidden);
     $(p.btn).addEventListener("click", () => setPanelHidden(side, !$(".layout").classList.contains(p.cls)));
   }
+  $(".layout").classList.add("panels-folded");
   updatePanelToggles();
+  $("#panels-toggle").addEventListener("click", () => {
+    $(".layout").classList.toggle("panels-folded");
+    updatePanelToggles();
+  });
 }
 
 // ---------------------------------------------------------------- state
@@ -557,6 +579,7 @@ function listenToEditor() {
     const msg = ev.data;
     // 只有游標移動（檔案沒變）：直接改問游標所在的名稱
     if (msg && msg.type === "cursor") { focusAtCursor(msg.focus); return; }
+    if (msg && msg.type === "godeye") { drawEye(msg.view); return; }
     if (!msg || msg.type !== "file") return;
     if (msg.text.length > MAX_BYTES) { $("#file-info").textContent = t("file.big"); return; }
     // Re-sent after a save: keep looking at the same node if it still exists.
@@ -579,6 +602,158 @@ function listenToEditor() {
   const refresh = $("#refresh-btn");
   refresh.hidden = false;
   refresh.addEventListener("click", () => VSCODE.postMessage({ type: "refresh" }));
+  // Godeye lives in the editor only: it needs the whole project, which the extension scans.
+  $("#eye-toggle").hidden = false;
+  $(".layout").classList.add("in-editor");
+  const zoomOut = () => VSCODE.postMessage({ type: "godeye-show", path: state.editorPath }); // from this file to its level
+  $("#eye-toggle").addEventListener("click", () => {
+    if (eye.on) { if (state.graph) leaveEye(); } // disabled until a file was shown
+    else zoomOut();
+  });
+  // ↑ zooms out one step in both layers: Godeye goes up a level, pyflow goes back to Godeye.
+  $("#eye-up").addEventListener("click", () => {
+    if (!eye.on) zoomOut();
+    else if (eye.view && eye.view.up) VSCODE.postMessage({ type: "godeye-open", open: eye.view.up });
+  });
+  updateEyeToggle();
+}
+
+function setFull(on) {
+  document.body.classList.toggle("full", on);
+  const btn = $("#full-toggle");
+  btn.dataset.i18nTitle = on ? "graph.fullExit" : "graph.full"; // applyLanguage keeps the right title
+  btn.title = t(btn.dataset.i18nTitle);
+  refitGraph();
+  if (eye.cy) requestAnimationFrame(() => { eye.cy.resize(); eye.cy.fit(undefined, 40); });
+}
+
+// ---------------------------------------------------------------- Godeye (the zoomed-out layer)
+
+// Same canvas, two distances: Godeye shows the project's folders, a folder's files or a file's
+// functions (the extension sends each level, see vscode-impact/src/core.ts godeyeView);
+// pyflow is the zoomed-in layer. Godeye has its own Cytoscape so pyflow's graph keeps its state.
+const eye = { on: false, view: null, cy: null, leftWasHidden: false };
+
+function updateEyeToggle() {
+  const up = $("#eye-up");
+  up.textContent = eye.on ? "↑" : t("eye.back");
+  up.disabled = eye.on && !(eye.view && eye.view.up);
+  if (!eye.on) $("#eye-title").textContent = "";
+  const btn = $("#eye-toggle");
+  btn.textContent = t(eye.on ? "eye.toPyflow" : "eye.toGodeye");
+  btn.title = t(eye.on ? "eye.toPyflow.title" : "eye.toGodeye.title");
+  btn.disabled = eye.on && !state.graph; // nothing to go back to before a file was shown
+}
+
+function eyeStyle() {
+  const c = (name) => cssVar(name);
+  return [
+    { selector: "node", style: {
+      label: "data(label)", "text-wrap": "wrap", "text-max-width": 220, "text-valign": "center", "text-halign": "center",
+      "font-family": c("--sans"), "font-size": 12, color: c("--text"), shape: "round-rectangle",
+      width: "label", height: "label", padding: 10, "background-color": c("--surface"), "border-width": 1.5, "border-color": c("--muted") } }, // same edge as pyflow's nodes
+    { selector: "node[kind = 'function'], node[kind = 'method']", style: { "background-color": c("--node-fn") } },
+    // Boxes that hold others: a top folder, or a class with its methods.
+    { selector: ":parent", style: {
+      "text-valign": "top", "font-weight": "bold", "background-color": c("--group"), "border-color": c("--border"), padding: 14 } },
+    { selector: "node[kind = 'outside']", style: { "border-style": "dashed", "border-color": c("--edge-data"), color: c("--muted") } },
+    { selector: "edge", style: {
+      width: 1.5, "line-color": c("--edge-data"), "target-arrow-color": c("--edge-data"), "target-arrow-shape": "triangle", "curve-style": "bezier" } },
+    { selector: ".dim", style: { opacity: 0.15 } },
+    { selector: "node.picked", style: { "border-color": c("--accent"), "border-width": 3 } },
+    { selector: "edge.hot", style: { "line-color": c("--accent"), "target-arrow-color": c("--accent"), width: 2.5 } },
+  ];
+}
+
+function enterEye() {
+  if (eye.on) return;
+  eye.on = true;
+  // The left panel only means something for one file; hide it without saving, and put it back on leaving.
+  eye.leftWasHidden = $(".layout").classList.contains("hide-left");
+  $(".layout").classList.add("eye-mode", "hide-left");
+  hideTooltip();
+  renderEyeDetails(null);
+  updateEyeToggle();
+}
+
+function leaveEye() {
+  if (!eye.on) return;
+  eye.on = false;
+  $(".layout").classList.remove("eye-mode");
+  $(".layout").classList.toggle("hide-left", eye.leftWasHidden);
+  updatePanelToggles();
+  updateEyeToggle();
+  renderDetails(state.selected ? state.nodesById.get(state.selected) || null : null);
+  refitGraph();
+}
+
+function drawEye(view) {
+  enterEye();
+  eye.view = view;
+  $("#eye-title").textContent = view.title;
+  updateEyeToggle(); // ↑ follows the new level
+  if (eye.cy) eye.cy.destroy();
+  eye.cy = cytoscape({
+    container: $("#eye"), style: eyeStyle(), minZoom: 0.2, maxZoom: 2.5, boxSelectionEnabled: false,
+    elements: [
+      ...view.nodes.map((n) => ({ data: { ...n } })),
+      ...view.edges.map((e) => ({ data: { id: `${e.source}>${e.target}`, source: e.source, target: e.target } })),
+    ],
+    layout: { name: "dagre", rankDir: "LR", nodeSep: 24, rankSep: 70, padding: 40 },
+  });
+  eye.cy.on("tap", "node", (ev) => pickEye(ev.target));
+  eye.cy.on("tap", (ev) => { if (ev.target === eye.cy) { clearEye(); renderEyeDetails(null); } });
+  eye.cy.on("dbltap", "node", (ev) => {
+    const open = ev.target.data("open");
+    if (!open) return;
+    // A function: zoom all the way in. pyflow takes the canvas; the extension sends the file.
+    if (open.kind === "code") leaveEye();
+    VSCODE.postMessage({ type: "godeye-open", open });
+  });
+}
+
+// A node, its links and the nodes on their other ends stay; a box stays with what is inside it.
+function pickEye(node) {
+  clearEye();
+  const near = node.closedNeighborhood().union(node.descendants()).union(node.ancestors());
+  near.edges().addClass("hot");
+  eye.cy.elements().difference(near.union(near.nodes().ancestors())).addClass("dim");
+  node.addClass("picked");
+  renderEyeDetails(node);
+}
+
+function clearEye() { if (eye.cy) eye.cy.elements().removeClass("dim hot picked"); }
+
+// The details panel in Godeye: what the node says about itself and what it connects to.
+function renderEyeDetails(node) {
+  const box = $("#details");
+  box.innerHTML = "";
+  if (!node || node.data("kind") === "group") {
+    box.textContent = t("details.none");
+    box.classList.add("muted");
+    return;
+  }
+  box.classList.remove("muted");
+  const d = node.data();
+  const name = (n) => n.data("label").split("\n")[0];
+  const rows = [["d.name", name(node)]];
+  if (d.doc) rows.push(["eye.doc", d.doc]);
+  if (d.params) {
+    rows.push(["eye.params", d.params.map((p) => (p.kind === "*" ? "*" : p.kind === "**" ? "**" : "") + p.name
+      + (p.annotation ? `: ${p.annotation}` : "") + (p.default !== null ? ` = ${p.default}` : "")).join(", ") || "-"]);
+  }
+  if (d.returns) rows.push(["eye.returns", d.returns]);
+  rows.push(["eye.uses", node.outgoers("node").map(name).join(", ") || "-"]);
+  rows.push(["eye.usedBy", node.incomers("node").map(name).join(", ") || "-"]);
+  const dl = document.createElement("dl");
+  for (const [key, value] of rows) {
+    const dt = document.createElement("dt");
+    dt.textContent = t(key);
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    dl.append(dt, dd);
+  }
+  box.append(dl);
 }
 
 // 編輯器游標所在的名稱（行為 1 起算，欄為 UTF-16）：找到就問它的影響，找不到維持總覽。
@@ -1218,6 +1393,7 @@ function selectNode(id) {
 }
 
 function renderDetails(node) {
+  if (eye.on) return; // Godeye owns the panel; leaving it renders pyflow's selection again
   const box = $("#details");
   box.innerHTML = "";
   if (!node) {
@@ -1768,6 +1944,12 @@ function bindEvents() {
   });
 
   // Flow direction: automatic by width, or chosen with the button.
+  // Full screen: only the canvas, for both pyflow and Godeye. Esc leaves (the search box uses Esc itself).
+  $("#full-toggle").addEventListener("click", () => setFull(!document.body.classList.contains("full")));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.body.classList.contains("full") && document.activeElement?.id !== "search") setFull(false);
+  });
+
   $("#flow-toggle").addEventListener("click", () => {
     state.flow = flowDirection() === "LR" ? "TB" : "LR";
     if (cy && state.view) drawGraph(state.view);
@@ -1788,6 +1970,7 @@ function bindEvents() {
   // Keep graph colours in sync with the system light/dark setting.
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
     if (cy) cy.style(graphStyle());
+    if (eye.cy) eye.cy.style(eyeStyle());
   });
 }
 

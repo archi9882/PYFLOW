@@ -6,6 +6,7 @@ import {
   decorationPlan, displayName, explain, Impact, langOf, summaryText, tr, treeModel, TreeGroup, TreeItem,
 } from "./core";
 import { FullView } from "./fullView";
+import { Godeye } from "./godeye";
 import { probePython, runAnalyzer } from "./runner";
 
 interface Result { uri: string; version: number; impact: Impact }
@@ -153,7 +154,7 @@ class Controller {
   }
 
   // The configured interpreter, else the one selected in the Python extension, else the one on PATH.
-  private async resolvePython(resource: vscode.Uri): Promise<string> {
+  async resolvePython(resource: vscode.Uri): Promise<string> {
     const configured = vscode.workspace.getConfiguration("pyflow").get<string>("pythonPath", "").trim();
     if (configured) return configured;
     try {
@@ -237,8 +238,9 @@ class Controller {
 }
 
 export function activate(context: vscode.ExtensionContext): void {
-  new Controller(context);
-  new FullView(context);
+  const controller = new Controller(context);
+  const full = new FullView(context);
+  new Godeye(context, full, (uri) => controller.resolvePython(uri)); // same page as the full view, same Python
 }
 
 export function deactivate(): void { /* everything is disposed through context.subscriptions */ }

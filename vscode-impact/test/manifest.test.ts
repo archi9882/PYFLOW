@@ -25,5 +25,6 @@ test("the empty view says what to do and has a button for it, in both languages"
   for (const file of ["package.nls.json", "package.nls.zh-tw.json"]) {
     const text = JSON.parse(readFileSync(path.join(root, file), "utf8"))["view.welcome"];
     assert.ok(text.includes("(command:pyflow.showImpact)"), file);
+    assert.ok(text.includes("(command:pyflow.godeye)"), file); // the whole project, zoomed out
   }
 });

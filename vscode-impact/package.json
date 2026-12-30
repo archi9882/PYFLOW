@@ -55,6 +55,12 @@
         "title": "%command.openFull%",
         "category": "pyflow"
       }
+,
+      {
+        "command": "pyflow.godeye",
+        "title": "%command.godeye%",
+        "category": "pyflow"
+      }
     ],
     "keybindings": [
       {

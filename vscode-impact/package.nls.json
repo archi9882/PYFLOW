@@ -2,8 +2,9 @@
   "command.showImpact": "What changes if this changes?",
   "command.clear": "Clear impact marks",
   "command.openFull": "Open the full view (same as the web page)",
+  "command.godeye": "Godeye: the whole project (double-click to zoom in)",
   "view.impact": "pyflow impact",
-  "view.welcome": "Put the cursor on a variable or function in a Python file, then:\n[What changes if this changes?](command:pyflow.showImpact)\nShortcut: Ctrl+Alt+I.",
+  "view.welcome": "Put the cursor on a variable or function in a Python file, then:\n[What changes if this changes?](command:pyflow.showImpact)\nShortcut: Ctrl+Alt+I.\nOr see the whole project:\n[Godeye](command:pyflow.godeye)",
   "config.pythonPath": "Python used to run the analysis (3.10 or newer). Leave empty to use the interpreter selected in the Python extension, or `python3` / `python` from PATH.",
   "config.includeConditions": "Also follow conditions: in `if x: y = 1`, changing `x` can change `y` even though no value moves between them. Results that rely on a condition are marked separately."
 }

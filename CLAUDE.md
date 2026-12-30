@@ -29,6 +29,8 @@
 - 無法靜態追蹤的寫法一律列在「未分析」，不得默默略過；影響結果若涉及這些地方，必須附警告。
 - 條件（if／迴圈／守衛式提前返回）也算影響，但以 `control` 邊與 `influence: "condition"` 另外標示，可關閉。
 - 物件取決於其建構子引數；`self.x` 是以類別為單位的屬性節點。
+- 介面固定淺色黑白風：白底黑字、灰階與細邊框，參考 awesome-design-md 的 Vercel；不跟系統或 VS Code 切深色。
+  圖上表示意思的顏色（上下游、條件、輸出、警告）與語法上色保留（2026-12-31 決定）。
 - 名稱 pyflow、MIT 授權，著作權人維持 `archi9882`。README 英文為主，另附繁體中文。
 - 完整視圖只跟隨文字游標，不做「滑鼠停留在變數上就更新」（2026-11-10 決定放棄）。
 - pyflow 已於 2026-11-10 搬到獨立 repo `archi9882/PYFLOW`（歷史以 `git subtree split` 帶過來）。
@@ -37,7 +39,7 @@
 ## 指令（在專案根目錄執行）
 
 ```bash
-python -m pytest                    # 110 個測試，改動後不應減少（test_flow.py 需要 Node，沒有就略過）
+python -m pytest                    # 118 個測試，改動後不應減少（test_flow.py 需要 Node，沒有就略過）
 python scripts/serve.py             # 建置、下載函式庫（只第一次）、啟動並開啟瀏覽器
 python scripts/serve.py --no-open   # 同上，不開瀏覽器
 python scripts/build_site.py        # 只建置到 _site/
@@ -49,7 +51,7 @@ python scripts/build_site.py        # 只建置到 _site/
 
 ```bash
 cd vscode-impact && npm ci && npm run prepare-assets   # 複製分析器、下載圖形函式庫
-npm test                                               # 型別檢查 + 22 個測試（含真實 Python 與模擬編輯器）
+npm test                                               # 型別檢查 + 30 個測試（含真實 Python 與模擬編輯器）
 npx vsce package --no-dependencies --allow-missing-repository   # 產生 .vsix
 ```
 
@@ -61,6 +63,8 @@ npx vsce package --no-dependencies --allow-missing-repository   # 產生 .vsix
   每項有 `path`、`where`、精確詞位置 `affected_refs`、`warnings`）與 `locate(line, col)`
 - `core/pyflow/analyzer.py` 的 `refs`：每個名稱出現的位置，欄位為 UTF-16（編輯器與 JavaScript 的單位），
   不是 `ast` 的 UTF-8 位元組；中文與 emoji 在同一行時一定要驗證
+- `core/pyflow/project.py`：Godeye 用的整個專案掃描（`scan_project`）：資料夾、檔案、函式與參數、import 連線、跨檔呼叫；
+  只追程式寫明的目標（import、套件轉出、同檔函式、`self.method()`），`obj.method()` 不追
 - `core/pyflow/api.py`：網頁透過 Pyodide 呼叫的 JSON 介面
 - `web/`：index.html、app.js、style.css；`scripts/vendor.py` 下載並驗證函式庫雜湊
 - `vscode-impact/`：VS Code 擴充功能「改了會影響哪裡」（TypeScript）：在編輯器內標出答案、Explorer 清單、hover、狀態列，
@@ -69,6 +73,8 @@ npx vsce package --no-dependencies --allow-missing-repository   # 產生 .vsix
   不進版控，擴充功能約 15 MB。`src/core.ts` 是不依賴 `vscode` 的純邏輯（可用 Node 測試）；`extension.ts` 只負責接線；
   `runner.ts` 以 `python -I -c` 啟動隨附的分析器，原始碼走 stdin，所以未儲存的修改也能分析。
   舊的 `pyflow/vscode/` 擴充功能與輕量圖形頁已移除。
+  Godeye（`src/godeye.ts`）是同一個完整視圖頁面拉遠的那一層：資料夾 → 檔案 → 函式，各層由 `core.ts` 的 `godeyeView`
+  計算；畫布右下角按鈕切換 Godeye／pyflow，在函式上雙擊就在同一塊畫布換成 pyflow。只在 VS Code 內有（要掃整個專案）。
 - `web/flow.js`：詳細資料面板的分類（引數、回傳、結果去向），不碰 DOM，由 `tests/test_flow.py` 透過 Node 測試
 - `tests/`：每種語法一個小片段；`examples/`：四種風格的示範檔
 
@@ -82,7 +88,7 @@ npx vsce package --no-dependencies --allow-missing-repository   # 產生 .vsix
   若使用者回報「圖畫錯了」，請對方給最小程式碼片段和預期的邊，直接轉成測試。
 - 改網頁：單元測試測不到。請實際啟動 `scripts/serve.py`，在瀏覽器操作，並用一個大檔案
   （例如標準函式庫的 `argparse.py`，約 2,700 行）確認總覽與搜尋仍可讀。排版改動一定要看實際畫面。
-- 手機寬度、深色模式、中英切換都要看一次。
+- 手機寬度、中英切換都要看一次；VS Code 用深色主題時也要看（頁面應維持淺色）。
 
 ## 設計上不要弄壞的幾點（都曾實際出過問題）
 

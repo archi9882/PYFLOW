@@ -33,7 +33,7 @@ const SOURCE = [
 
 test("registers its commands, view context and decoration types", () => {
   const { fake, context } = setup();
-  assert.deepEqual([...fake.handlers.keys()].sort(), ["pyflow.clear", "pyflow.openFull", "pyflow.reveal", "pyflow.showImpact"]);
+  assert.deepEqual([...fake.handlers.keys()].sort(), ["pyflow.clear", "pyflow.godeye", "pyflow.openFull", "pyflow.reveal", "pyflow.showImpact"]);
   assert.ok(context.subscriptions.length >= 8);
   assert.ok(fake.state.hover && fake.state.tree);
 });

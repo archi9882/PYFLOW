@@ -118,6 +118,10 @@ const STRINGS: Record<string, Record<string, string>> = {
     openSettings: "Open settings", staleHint: "The file changed, so the marks were cleared. Run the command again.",
     running: "pyflow: analyzing...",
     statusTip: "Click to show the impact graph",
+    godeyeHint: "Click: highlight its links. Double-click: zoom in. ↑: zoom out.",
+    godeyeNoFolder: "Open a folder first: Godeye shows the whole project.",
+    godeyeScanning: "Godeye: scanning the project...",
+    godeyeFailed: "Godeye could not scan the project: {message}",
   },
   zh: {
     affected: "{n} 處受影響", none: "此檔案中沒有其他東西依賴它。",
@@ -137,6 +141,10 @@ const STRINGS: Record<string, Record<string, string>> = {
     openSettings: "開啟設定", staleHint: "檔案已變更，標記已清除。請再執行一次指令。",
     running: "pyflow：分析中...",
     statusTip: "點擊顯示影響圖",
+    godeyeHint: "點一下：標亮它的連線。雙擊：拉近。↑：拉遠。",
+    godeyeNoFolder: "請先開啟資料夾：Godeye 顯示整個專案。",
+    godeyeScanning: "Godeye：掃描專案中...",
+    godeyeFailed: "Godeye 無法掃描專案：{message}",
   },
 };
 
@@ -223,4 +231,134 @@ export function explain(impact: Impact, line: number, col: number, lang: "en" | 
   const lines = [`**${displayName(node)}**`, pathText(impact, node)];
   if (node.influence === "condition") lines.push(`_${tr(lang, "condition")}_`);
   return lines.join("\n\n");
+}
+
+// ---------------------------------------------------------------- Godeye (the whole project, zoomed out)
+
+// Godeye is the zoomed-out layer of the same map: the project's folders, then one folder's files,
+// then one file's functions. Zooming in on a function opens the full view (the zoomed-in layer).
+// The data comes from core/pyflow/project.py; see its docstring for the fields.
+export interface ProjectParam { name: string; kind: string; annotation: string | null; default: string | null }
+export interface ProjectDef {
+  id: string; name: string; qualname: string; kind: string; line: number; doc: string; parent: string | null;
+  params?: ProjectParam[]; returns?: string | null;
+}
+export interface ProjectModule { path: string; doc: string; imports: string[]; defs: ProjectDef[] }
+export interface ProjectFolder { doc: string; modules: string[]; uses: string[]; used_by: string[] }
+export interface Project {
+  root: string; modules: Record<string, ProjectModule>; folders: Record<string, ProjectFolder>;
+  links: string[][]; calls: { source: string; target: string; lines: number[] }[];
+  tests: string[]; unparsed: { path: string; error: string }[];
+}
+
+export type Level = { kind: "project" } | { kind: "folder"; id: string } | { kind: "module"; id: string };
+// What a double-click does: go to another level, or open the code (and the full view) at a definition.
+export type Open = Level | { kind: "code"; path: string; line: number; name: string };
+// doc, params and returns feed the details panel when the node is clicked.
+export interface GodeyeNode {
+  id: string; label: string; kind: string; parent?: string; open?: Open;
+  doc?: string; params?: ProjectParam[]; returns?: string | null;
+}
+export interface GodeyeView { title: string; up: Level | null; nodes: GodeyeNode[]; edges: { source: string; target: string }[] }
+
+const folderOf = (module: string) => (module.includes("/") ? module.slice(0, module.lastIndexOf("/")) : ".");
+const moduleOfDef = (id: string) => id.split(":")[0];
+const lastPart = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+
+// One level of the map. Nodes outside the level (kind "outside") stand for the folder or file
+// on the other end of a link, so a level never looks cut off; double-clicking one goes there.
+export function godeyeView(p: Project, level: Level): GodeyeView {
+  const nodes = new Map<string, GodeyeNode>();
+  const edges = new Map<string, { source: string; target: string }>();
+  const link = (source: string, target: string) => { if (source !== target) edges.set(`${source}>${target}`, { source, target }); };
+  const outside = (id: string, label: string, open: Level) => {
+    nodes.set(`out:${id}`, { id: `out:${id}`, label, kind: "outside", open });
+    return `out:${id}`;
+  };
+
+  if (level.kind === "project") {
+    // A top folder gets a box only when it holds more than itself (same rule as the mingrammer overview).
+    const tops = new Map<string, string[]>();
+    for (const f of Object.keys(p.folders)) tops.set(f.split("/")[0], [...(tops.get(f.split("/")[0]) ?? []), f]);
+    for (const [top, inside] of tops) {
+      const boxed = !(inside.length === 1 && inside[0] === top);
+      if (boxed) nodes.set(top, { id: top, label: top, kind: "group" });
+      for (const f of inside) {
+        const doc = p.folders[f].doc;
+        nodes.set(f, { id: f, label: lastPart(f) + (doc ? `\n${doc}` : ""), kind: "folder", doc,
+          ...(boxed ? { parent: top } : {}), open: { kind: "folder", id: f } });
+      }
+    }
+    for (const [a, b] of p.links) link(a, b);
+    return { title: p.root, up: null, nodes: [...nodes.values()], edges: [...edges.values()] };
+  }
+
+  if (level.kind === "folder") {
+    const mine = new Set(p.folders[level.id]?.modules ?? []);
+    for (const m of mine) {
+      const doc = p.modules[m].doc;
+      nodes.set(m, { id: m, label: lastPart(p.modules[m].path) + (doc ? `\n${doc}` : ""), kind: "module", doc, open: { kind: "module", id: m } });
+    }
+    for (const [a, facts] of Object.entries(p.modules)) {
+      for (const b of facts.imports) {
+        if (!mine.has(a) && !mine.has(b)) continue;
+        const end = (m: string) => (mine.has(m) ? m : outside(folderOf(m), folderOf(m), { kind: "folder", id: folderOf(m) }));
+        link(end(a), end(b));
+      }
+    }
+    return { title: `${p.root} / ${level.id}`, up: { kind: "project" }, nodes: [...nodes.values()], edges: [...edges.values()] };
+  }
+
+  const mod = p.modules[level.id];
+  for (const d of mod?.defs ?? []) {
+    // Parameters by name; self / cls of a method are left out, long lists are cut after four.
+    let names = (d.params ?? []).map((x) => (x.kind === "*" ? "*" : x.kind === "**" ? "**" : "") + x.name);
+    if (d.kind === "method" && ["self", "cls"].includes(names[0])) names = names.slice(1);
+    const args = names.length > 4 ? [...names.slice(0, 4), "…"] : names;
+    nodes.set(d.id, {
+      id: d.id, label: d.kind === "class" ? d.name : `${d.name}(${args.join(", ")})`, kind: d.kind,
+      doc: d.doc, ...(d.params ? { params: d.params, returns: d.returns ?? null } : {}),
+      ...(d.parent ? { parent: d.parent } : {}), open: { kind: "code", path: mod.path, line: d.line, name: d.name },
+    });
+  }
+  for (const c of p.calls) {
+    const a = moduleOfDef(c.source), b = moduleOfDef(c.target);
+    if (a !== level.id && b !== level.id) continue;
+    const end = (id: string, m: string) => (m === level.id ? id : outside(m, p.modules[m].path, { kind: "module", id: m }));
+    link(end(c.source, a), end(c.target, b));
+  }
+  return { title: `${p.root} / ${mod?.path ?? level.id}`, up: { kind: "folder", id: folderOf(level.id) },
+    nodes: [...nodes.values()], edges: [...edges.values()] };
+}
+
+// Output of the project scan: JSON on stdout, or a Python error whose last lines say why.
+export function parseProject(stdout: string, stderr: string, exitCode: number | null):
+  { ok: true; project: Project } | { ok: false; message: string } {
+  try {
+    const data = JSON.parse(stdout);
+    if (data && typeof data.modules === "object") return { ok: true, project: data as Project };
+  } catch { /* reported below */ }
+  const text = (stderr || stdout).trim();
+  return { ok: false, message: text.split("\n").slice(-3).join("\n") || `exit code ${exitCode}` };
+}
+
+// Runs project.py with the bundled analyzer: `python -I -c BOOT <analyzerDir> <root>`.
+const PROJECT_BOOT = [
+  "import sys, json",
+  "sys.path.insert(0, sys.argv[1])",
+  "from pyflow.project import scan_project",
+  "print(json.dumps(scan_project(sys.argv[2])))",
+].join("\n");
+
+export function buildProjectSpawn(pythonPath: string, analyzerDir: string, root: string): { command: string; args: string[] } {
+  return { command: pythonPath, args: ["-I", "-c", PROJECT_BOOT, analyzerDir, root] };
+}
+
+// The file level of a file on disk, so switching from pyflow back to Godeye zooms out by one step.
+// null when the file is not part of the scanned project (outside the folder, a test, unparsed).
+export function levelOfFile(p: Project, root: string, file: string): Level | null {
+  const rel = file.slice(root.length).replace(/\\/g, "/").replace(/^\/+/, "");
+  if (!file.startsWith(root) || !rel.endsWith(".py")) return null;
+  const id = rel.slice(0, -3);
+  return p.modules[id] ? { kind: "module", id } : null;
 }
