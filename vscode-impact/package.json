@@ -32,6 +32,9 @@
     "url": "https://github.com/archi9882/PYFLOW.git"
   },
   "main": "./out/src/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
   "activationEvents": [
     "onLanguage:python"
   ],
@@ -88,12 +91,20 @@
         }
       ]
     },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "pyflow",
+          "title": "pyflow",
+          "icon": "media/pyflow.svg"
+        }
+      ]
+    },
     "views": {
-      "explorer": [
+      "pyflow": [
         {
           "id": "pyflow.impact",
-          "name": "%view.impact%",
-          "when": "pyflow.hasResult"
+          "name": "%view.impact%"
         }
       ]
     },
