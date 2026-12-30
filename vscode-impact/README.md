@@ -9,6 +9,16 @@ attributes, containers and conditions, and marks every place in the editor.
 > The same analysis runs in the browser demo: drag a `.py` file onto the page, no install.
 > ![The pyflow web demo answering "if Product.price changes"](images/demo.gif)
 
+## Install
+
+From the repository root, in the place you open VS Code from (inside WSL it installs on the WSL side):
+
+```bash
+python scripts/install_vscode.py     # needs Node.js 18+ and the `code` command; then reload the window
+```
+
+The same command sets it up again on a new machine after `git clone`.
+
 ## How to use
 
 1. Open a Python file and put the cursor on a variable, parameter, attribute or function name.
@@ -18,7 +28,7 @@ attributes, containers and conditions, and marks every place in the editor.
    - places the change reaches through data are green, and their lines are tinted
    - output and side effects (`print`, `write`, `send`, logging) are orange
    - places that change only through a condition are purple
-4. The **pyflow impact** view in the Explorer lists everything by kind. Click an item to jump to it.
+4. The **pyflow impact** view (the pyflow icon in the activity bar on the left) lists everything by kind. Click an item to jump to it.
 5. Hover a mark to see the path that leads to it, for example `price → line_total → Cart.items → subtotal()`.
 6. The graph opens beside the editor and is the same page as the web demo (**pyflow: Open the full view**, the status bar item, or step 2). It follows the cursor. It bundles the Python runtime (Pyodide), so the extension is about 15 MB.
 
