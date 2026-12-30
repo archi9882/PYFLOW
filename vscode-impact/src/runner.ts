@@ -1,6 +1,6 @@
 // Runs the bundled Python analyzer as a child process. No `vscode` import, so tests can use it too.
 import { spawn } from "child_process";
-import { buildSpawn, CliOptions, parseOutput, RunOutcome } from "./core";
+import { buildProjectSpawn, buildSpawn, CliOptions, parseOutput, parseProject, RunOutcome } from "./core";
 
 // The source goes in on stdin, so unsaved edits are analyzed exactly as they appear in the editor.
 export function runAnalyzer(
@@ -45,5 +45,23 @@ export function probePython(command: string, prefixArgs: string[] = [], timeoutM
     child.stdout.on("data", (c: Buffer) => { out += c.toString("utf8"); });
     child.on("error", () => done(null));
     child.on("close", (exit) => done(exit === 0 && out.trim() ? out.trim() : null));
+  });
+}
+
+// Scans the whole project for Godeye. The folder is read from disk, so unsaved edits are not seen.
+export function scanProject(pythonPath: string, analyzerDir: string, root: string, timeoutMs = 60000):
+  Promise<ReturnType<typeof parseProject>> {
+  return new Promise((resolve) => {
+    const { command, args } = buildProjectSpawn(pythonPath, analyzerDir, root);
+    let settled = false;
+    const done = (outcome: ReturnType<typeof parseProject>) => { if (!settled) { settled = true; clearTimeout(timer); resolve(outcome); } };
+    const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+    const out: Buffer[] = [];
+    const err: Buffer[] = [];
+    const timer = setTimeout(() => { child.kill(); done({ ok: false, message: `no answer after ${timeoutMs / 1000}s` }); }, timeoutMs);
+    child.stdout.on("data", (c: Buffer) => out.push(c));
+    child.stderr.on("data", (c: Buffer) => err.push(c));
+    child.on("error", (e) => done({ ok: false, message: e.message }));
+    child.on("close", (code) => done(parseProject(Buffer.concat(out).toString("utf8"), Buffer.concat(err).toString("utf8"), code)));
   });
 }
