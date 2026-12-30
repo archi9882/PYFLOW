@@ -1,5 +1,8 @@
 /* Layout: three panes (inputs | graph | source), stacked with the graph first on phones.
-   Palette: cool slate neutrals; amber = upstream, teal = downstream, blue = selected. */
+   Palette: after Vercel (awesome-design-md): black ink and a gray ladder with hairline borders, no accent colour
+   for chrome; graph and syntax colours keep their meaning (amber = upstream, teal = downstream).
+   Always light: white canvas, black ink (user's choice, 2026-12-31), whatever the system or VS Code theme.
+   The data-theme="dark" block below is the spec's polarity flip, derived; nothing sets it today. */
 
 @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("vendor/fonts/ibm-plex-sans-400.woff2") format("woff2"); }
 @font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("vendor/fonts/ibm-plex-sans-600.woff2") format("woff2"); }
@@ -7,28 +10,29 @@
 @font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-display: swap; src: url("vendor/fonts/ibm-plex-mono-600.woff2") format("woff2"); }
 
 :root {
-  --bg: #f4f6f8;
+  color-scheme: light; /* form controls and scrollbars stay light in a dark VS Code too */
+  --bg: #fafafa;
   --surface: #ffffff;
-  --sunken: #eef1f4;
-  --border: #d8dee5;
-  --text: #1b2430;
-  --muted: #5e6b7a;
-  --accent: #2563c9;
+  --sunken: #f5f5f5;
+  --border: #ebebeb;
+  --text: #171717;
+  --muted: #4d4d4d;
+  --accent: #171717;
   --up: #c97a1c;
   --down: #1f8f74;
-  --center: #2563c9;
-  --node-fn: #e6eefb;
+  --center: #171717;
+  --node-fn: #f5f5f5;
   --node-var: #ffffff;
-  --node-attr: #f1ecfa;
-  --node-ext: #f0f2f4;
-  --group: #f6f8fb;
-  --edge-call: #3f4a59;
-  --edge-data: #8a96a5;
+  --node-attr: #ededed;
+  --node-ext: #fafafa;
+  --group: #fafafa;
+  --edge-call: #171717;
+  --edge-data: #a1a1a1;
   --flag: #c43d3d;
   --cond: #7a4fc2;
   --eff: #c4552a;
   --highlight: #fff1bf;
-  --in-view: #dfe9fb;
+  --in-view: #ebebeb;
   --syn-kw: #8a3fbf;
   --syn-def: #1f5fbf;
   --syn-str: #2f7d32;
@@ -39,63 +43,29 @@
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #12161b;
-    --surface: #1a1f26;
-    --sunken: #151a20;
-    --border: #2c343e;
-    --text: #e4e8ee;
-    --muted: #96a2b1;
-    --accent: #6fa0f2;
-    --up: #e5a04f;
-    --down: #45c19f;
-    --center: #6fa0f2;
-    --node-fn: #1f2c44;
-    --node-var: #1a1f26;
-    --node-attr: #2a2440;
-    --node-ext: #232931;
-    --group: #171c23;
-    --edge-call: #b7c0cc;
-    --edge-data: #6c7887;
-    --flag: #e26a6a;
-    --cond: #b496f0;
-    --eff: #f08a5c;
-    --highlight: #4b4321;
-    --in-view: #1f2c44;
-    --syn-kw: #c893f0;
-    --syn-def: #7fb0ff;
-    --syn-str: #8fcf86;
-    --syn-num: #f0a46b;
-    --syn-com: #7d8896;
-    --syn-builtin: #5fc8d6;
-    --syn-self: #e48aae;
-    color-scheme: dark;
-  }
-}
 :root[data-theme="dark"] {
-  --bg: #12161b;
-  --surface: #1a1f26;
-  --sunken: #151a20;
-  --border: #2c343e;
-  --text: #e4e8ee;
-  --muted: #96a2b1;
-  --accent: #6fa0f2;
+  --bg: #0a0a0a;
+  --surface: #171717;
+  --sunken: #1f1f1f;
+  --border: #2e2e2e;
+  --text: #ededed;
+  --muted: #a1a1a1;
+  --accent: #ededed;
   --up: #e5a04f;
   --down: #45c19f;
-  --center: #6fa0f2;
-  --node-fn: #1f2c44;
-  --node-var: #1a1f26;
-  --node-attr: #2a2440;
-  --node-ext: #232931;
-  --group: #171c23;
-  --edge-call: #b7c0cc;
-  --edge-data: #6c7887;
+  --center: #ededed;
+  --node-fn: #1f1f1f;
+  --node-var: #171717;
+  --node-attr: #262626;
+  --node-ext: #141414;
+  --group: #111111;
+  --edge-call: #d4d4d4;
+  --edge-data: #737373;
   --flag: #e26a6a;
   --cond: #b496f0;
   --eff: #f08a5c;
   --highlight: #4b4321;
-  --in-view: #1f2c44;
+  --in-view: #262626;
   --syn-kw: #c893f0;
   --syn-def: #7fb0ff;
   --syn-str: #8fcf86;
@@ -126,15 +96,15 @@ button, input, select { font: inherit; color: inherit; }
 }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand svg { flex: none; }
-.brand h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: .01em; }
+.brand h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: -0.02em; }
 .tagline { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar-right { display: flex; align-items: center; gap: 8px; }
 .status { color: var(--muted); font-size: 13px; }
 .ghost {
   border: 1px solid var(--border); background: transparent; border-radius: 6px;
-  padding: 4px 10px; cursor: pointer; text-decoration: none; color: var(--text); font-size: 13px;
+  padding: 4px 12px; cursor: pointer; text-decoration: none; color: var(--text); font-size: 13px;
 }
-.ghost:hover { border-color: var(--accent); }
+.ghost:hover { background: var(--sunken); border-color: var(--muted); }
 
 /* ---- Three-column layout ---- */
 .layout {
@@ -148,6 +118,7 @@ button, input, select { font: inherit; color: inherit; }
 }
 .layout.hide-left { --left-col: 0px; --left-split: 0px; }
 .layout.hide-right { --right-col: 0px; --right-split: 0px; }
+.panels-toggle { display: none; }
 .layout.hide-left .sidebar, .layout.hide-right .inspector,
 .layout.hide-left .split-left, .layout.hide-right .split-right { display: none; }
 .sidebar { grid-column: 1; }
@@ -173,7 +144,7 @@ body.resizing { cursor: col-resize; user-select: none; }
 .sidebar { border-right: 1px solid var(--border); }
 .inspector { border-left: 1px solid var(--border); }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; min-width: 0; }
-.panel-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.panel-title { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12px; font-weight: 600; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .muted { color: var(--muted); }
 .error { color: var(--flag); }
 .small { font-size: 12px; margin: 0 0 8px; }
@@ -184,12 +155,12 @@ body.resizing { cursor: col-resize; user-select: none; }
 .checks legend { float: left; padding: 0; }
 .checks label { white-space: nowrap; }
 select, input[type=search] {
-  background: var(--sunken); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px;
+  background: var(--sunken); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px;
 }
 input[type=range] { accent-color: var(--accent); }
-.link { background: none; border: 0; padding: 0; margin-top: 8px; color: var(--accent); cursor: pointer; }
+.link { background: none; border: 0; padding: 0; margin-top: 8px; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .link:hover { text-decoration: underline; }
-.badge { background: var(--sunken); border: 1px solid var(--border); border-radius: 10px; padding: 0 7px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.badge { background: var(--sunken); border: 1px solid var(--border); border-radius: 999px; padding: 0 7px; font-weight: 400; letter-spacing: 0; text-transform: none; }
 .badge.warn { border-color: var(--flag); color: var(--flag); }
 kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--sunken); }
 
@@ -213,7 +184,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--border)
   position: absolute; z-index: 15; left: 0; right: 0; top: calc(100% + 4px);
   max-height: 340px; overflow-y: auto; margin: 0; padding: 4px; list-style: none;
   background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / .14);
+  box-shadow: 0 1px 1px #00000005, 0 8px 16px -4px #0000000a, 0 24px 32px -8px #0000000f;
 }
 .candidates li { padding: 5px 8px; border-radius: 4px; cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
 .candidates li[aria-selected="true"], .candidates li:hover { background: var(--sunken); }
@@ -226,7 +197,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--border)
 .legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 12px; }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .sw, .shape, .line { display: inline-block; flex: none; }
-.sw { width: 12px; height: 12px; border-radius: 3px; }
+.sw { width: 12px; height: 12px; border-radius: 4px; }
 .sw-up { background: var(--up); }
 .sw-down { background: var(--down); }
 .sw-center { background: var(--center); }
@@ -254,9 +225,20 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--border)
 .graph-hint { bottom: 10px; }
 .graph-notice { top: 10px; border-color: var(--up); color: var(--text); }
 
+/* ---- Full screen: the canvas covers the whole page; the button or Esc brings the panels back ---- */
+.full-toggle { position: absolute; top: 10px; right: 12px; background: var(--surface); font-size: 13px; padding: 2px 8px; }
+body.full { overflow: hidden; }
+body.full .graph-area { position: fixed; inset: 0; z-index: 30; height: auto; border: 0; border-radius: 0; }
+body.full .edge-toggle { display: none; }
+
 /* ---- Godeye: the zoomed-out layer on the same canvas (VS Code only) ---- */
-.eye-toggle { position: absolute; bottom: 10px; right: 12px; background: var(--surface); font-size: 13px; padding: 2px 10px; }
+.eye-toggle { position: absolute; bottom: 10px; right: 12px; background: var(--surface); font-size: 13px; padding: 4px 12px; }
 .eye-graph, .eye-bar, .eye-hint { display: none; }
+/* Buttons on the canvas stay above the Godeye canvas, which comes later in the page */
+.full-toggle, .eye-bar, .eye-toggle { z-index: 6; }
+/* In the editor, ↑ sits top-left in both layers: in pyflow it goes back to Godeye; the notice moves below it */
+.in-editor .eye-bar { display: flex; }
+.in-editor .graph-notice { top: 44px; }
 .eye-bar { position: absolute; top: 10px; left: 12px; align-items: center; gap: 6px; font-weight: 600; }
 .eye-bar button { background: var(--surface); padding: 2px 8px; }
 .eye-mode .eye-graph { display: block; }
@@ -269,7 +251,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--border)
 .tooltip {
   position: absolute; z-index: 10; pointer-events: none; max-width: 340px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
-  box-shadow: 0 6px 18px rgb(0 0 0 / .14); padding: 6px 9px; font-size: 12px;
+  box-shadow: 0 1px 1px #00000005, 0 8px 16px -4px #0000000a, 0 24px 32px -8px #0000000f; padding: 6px 9px; font-size: 12px;
 }
 .tooltip .tip-name { font-family: var(--mono); font-weight: 600; }
 .tooltip .tip-meta { color: var(--muted); }
@@ -295,7 +277,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--border)
 .code-panel { flex: 1; min-height: 260px; display: flex; flex-direction: column; }
 .code {
   flex: 1; overflow: auto; margin: 0; padding: 4px 0 4px 3.4em; font: 12px/1.55 var(--mono);
-  background: var(--sunken); border-radius: 6px; max-height: 64vh;
+  background: var(--sunken); border-radius: 8px; max-height: 64vh;
   position: relative; /* so line offsetTop is measured from the list, for scrolling */
 }
 .code li { white-space: pre; padding: 0 8px 0 6px; color: var(--text); border-left: 3px solid transparent; }
@@ -330,7 +312,10 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--border)
   .inspector { border: 0; overflow: visible; padding: 0; order: 5; }
   .p-input { order: 1; }
   .p-search { order: 2; }
-  .graph-area { order: 3; height: 70vh; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  /* The canvas is the main view: first, and as tall as the screen below the top bar */
+  .graph-area { order: 0; height: calc(100vh - 80px); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .panels-toggle { display: block; order: 0; width: 100%; text-align: left; }
+  .layout.panels-folded .sidebar > .panel, .layout.panels-folded .inspector { display: none !important; }
   .p-controls { order: 4; }
   .p-legend { order: 6; }
   .tagline { display: none; }
@@ -341,7 +326,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--border)
 }
 
 /* ---- Mode switch ---- */
-.seg { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 10px; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; background: var(--sunken); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 10px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--sunken); }
 .seg button { border: 0; background: transparent; padding: 6px 4px; cursor: pointer; font-size: 12.5px; color: var(--muted); }
 .seg button + button { border-left: 1px solid var(--border); }
 .seg button[aria-checked="true"] { background: var(--accent); color: #fff; font-weight: 600; }
@@ -386,4 +371,4 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--border)
 .m-eff { background: color-mix(in srgb, var(--eff) 30%, transparent); border-radius: 3px; font-weight: 600; }
 .code li { cursor: text; }
 .item .where { color: var(--muted); font-size: 11.5px; font-family: var(--mono); overflow-wrap: anywhere; }
-.flow-toggle { position: absolute; top: 10px; right: 12px; background: var(--surface); font-size: 13px; padding: 2px 8px; }
+.flow-toggle { position: absolute; top: 10px; right: 52px; background: var(--surface); font-size: 13px; padding: 2px 8px; }

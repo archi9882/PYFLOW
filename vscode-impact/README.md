@@ -35,6 +35,8 @@ The same command sets it up again on a new machine after `git clone`.
    the corner button of the graph): folders, then a folder's files, then a file's functions. Double-click to zoom in,
    ↑ to zoom out; double-clicking a function shows pyflow for it on the same canvas. It reads the files on disk and
    draws only the calls it can see through imports (`obj.method()` is not followed).
+8. The graph leads: ⛶ (top right of the graph) fills the panel with it, Esc brings the panels back; ↑ (top left)
+   zooms out in both layers. In a narrow panel the other panels fold under the graph.
 
 The marks describe the code as it is in the editor, including unsaved edits. If you edit the file, the
 marks are cleared (their positions would be wrong), and you run the command again.

@@ -67,7 +67,8 @@ export class FullView {
       enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [siteUri],
     });
     this.panel = panel;
-    panel.webview.html = fullPageHtml(fs.readFileSync(indexFile, "utf8"), panel.webview.asWebviewUri(siteUri).toString(), panel.webview.cspSource);
+    const stamp = String(Math.round(fs.statSync(path.join(siteDir, "app.js")).mtimeMs)); // changes with each build
+    panel.webview.html = fullPageHtml(fs.readFileSync(indexFile, "utf8"), panel.webview.asWebviewUri(siteUri).toString(), panel.webview.cspSource, stamp);
     // The page says "ready" once it listens; "refresh" asks again when it is shown, unsaved edits included.
     panel.webview.onDidReceiveMessage((msg: { type?: string }) => {
       if (msg?.type === "ready") {
